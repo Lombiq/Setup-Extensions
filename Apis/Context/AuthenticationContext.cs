@@ -24,10 +24,9 @@ internal sealed class PermissionContextAuthorizationHandler : AuthorizationHandl
     {
         _permissionsContext = new PermissionsContext();
 
-        var requestContext = httpContextAccessor.HttpContext.Request;
-
-        if (requestContext?.Headers.ContainsKey("PermissionsContext") == true &&
-            permissionsContexts.TryGetValue(requestContext.Headers["PermissionsContext"], out var permissionsContext))
+        if (httpContextAccessor.HttpContext?.Request.Headers.TryGetValue(nameof(PermissionsContext), out var headerValues) == true &&
+            headerValues.ToString() is { Length: > 0 } headerString &&
+            permissionsContexts.TryGetValue(headerString, out var permissionsContext))
         {
             _permissionsContext = permissionsContext;
         }
@@ -37,13 +36,11 @@ internal sealed class PermissionContextAuthorizationHandler : AuthorizationHandl
 
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        var permissions = (_permissionsContext.AuthorizedPermissions ?? []).ToList();
-
         if (!_permissionsContext.UsePermissionsContext)
         {
             context.Succeed(requirement);
         }
-        else if (permissions.Contains(requirement.Permission))
+        else if (_permissionsContext.AuthorizedPermissions.Contains(requirement.Permission))
         {
             context.Succeed(requirement);
         }
